@@ -15,8 +15,12 @@ def initialize_q_table(state_bins: dict, action_bins: list) -> np.ndarray:
     Returns:
         np.ndarray: A Q-table initialized to zeros with dimensions matching the state and action space.
     """
-    # TODO: Implement this function
-    ...
+    dims = []
+    for bin_list in state_bins.values():
+        for bins in bin_list:
+            dims.append(len(bins) + 1)
+    q_table = np.zeros(tuple(dims)+(len(action_bins),))
+    return q_table
     
 
 
@@ -45,16 +49,38 @@ def td_learning(env: Environment, num_episodes: int, alpha: float, gamma: float,
 
     for episode in tqdm(range(num_episodes), desc="Training Episodes"):
         # reset env
-        
+        time_step = env.reset()
+        state = quantize_state(time_step.observation, state_bins)
+        total_reward = 0 
+
+        while not time_step.last():
+
         # run the episode
             # select action
+            if np.random.random() < epsilon:
+                action_idx = np.random.randint(len(action_bins))
+            else:
+                action_idx = np.argmax(q_table[state])
             # take action
-            # quantize the next state
-            # update Q-table
-            # if it is the last timestep, break
-        # keep track of the reward
-        ...
 
+            action = np.array([action_bins[action_idx]])
+            time_step = env.step(action)
+            # quantize the next state
+            next_state = quantize_state(time_step.observation, state_bins)
+            reward = time_step.reward 
+            total_reward += reward
+            # update Q-table
+            if time_step.last():
+                target = reward
+            else:
+                target = reward + gamma * np.max(q_table[next_state])
+
+            q_table[state + (action_idx,)] += alpha * (target - q_table[state + (action_idx,)])
+            # if it is the last timestep, break
+            state = next_state
+        # keep track of the reward
+        rewards.append(total_reward)
+        
     return q_table, rewards
 
 
